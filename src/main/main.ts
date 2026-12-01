@@ -39,6 +39,7 @@ import AutoUpdate from "../lib/autoupdate";
 import { getReadyToQuitApp } from "./actions/cleanup";
 import fs from "fs";
 import logger from "../utils/logger";
+import { safeOpenExternal } from "../utils/safeOpenExternal";
 import { setupIPCForwardingToWebApp } from "./actions/setupIPCForwarding";
 
 // Global error handlers for main process
@@ -387,9 +388,9 @@ const createWindow = async () => {
   menuBuilder.buildMenu();
   createTrayMenu();
 
-  // Open urls in the user's browser
+  // Open urls in the user's browser (web links only; see safeOpenExternal)
   webAppWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
+    safeOpenExternal(details.url);
     return { action: "deny" };
   });
 

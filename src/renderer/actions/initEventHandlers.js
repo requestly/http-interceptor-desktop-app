@@ -2,7 +2,7 @@
 import "core-js/stable";
 import "regenerator-runtime/runtime";
 // CORE
-import { ipcRenderer, shell } from "electron";
+import { ipcRenderer } from "electron";
 // ACTION
 import startProxyServer from "./proxy/startProxyServer";
 import getProxyConfig from "./proxy/getProxyConfig";
@@ -12,6 +12,7 @@ import saveRootCert from "./saveRootCert";
 import { setState } from "./stateManagement";
 // UTILS
 import { filterSuperObjectByType } from "../utils/storage";
+import { safeOpenExternal } from "../../utils/safeOpenExternal";
 // CONSTANTS
 import { CONSTANTS as GLOBAL_CONSTANTS } from "@requestly/requestly-core";
 // SENTRY
@@ -139,7 +140,7 @@ const initEventHandlers = () => {
 
   ipcRenderer.on("open-external-link", async (event, payload) => {
     if (payload && payload.link) {
-      shell.openExternal(payload.link);
+      safeOpenExternal(payload.link);
     }
   });
 
