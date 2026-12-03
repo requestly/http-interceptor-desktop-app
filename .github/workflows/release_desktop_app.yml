@@ -55,10 +55,10 @@ jobs:
         run: git config --global core.autocrlf true
 
       - name: Check out Git repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install Node.js, NPM and Yarn
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24.22.1
 
@@ -68,7 +68,7 @@ jobs:
       # distutils back as stdlib for both windows-2022 and ubuntu-latest
       # runners.
       - name: Set up Python 3.11 for node-gyp
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
 
@@ -130,7 +130,7 @@ jobs:
             Out-File -Encoding utf8NoBOM -FilePath "$configDir\config.yaml"
 
       - name: Build/release Electron app
-        uses: samuelmeuli/action-electron-builder@v1.6.0
+        uses: samuelmeuli/action-electron-builder@92327c67bc45ff7c38bf55d8aa8c4d75b7ea38e7 # v1.6.0
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           # ─── Windows GCP KMS signing (consumed by scripts/windows-kms-sign.js) ──

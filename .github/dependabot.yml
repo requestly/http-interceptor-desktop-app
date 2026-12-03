@@ -1,0 +1,10 @@
+# Keeps the commit pins in .github/workflows current (RQ-7003). Each action is pinned to a
+# full commit with its tag as a comment, so a moved tag can't change what a release runs.
+# This file adds no npm version updates; Dependabot security updates are configured in the
+# repository settings and are unaffected.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
