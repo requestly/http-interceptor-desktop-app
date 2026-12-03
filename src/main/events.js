@@ -5,7 +5,7 @@ import os from "os";
 import { app, dialog, ipcMain, shell } from "electron";
 /** ACTIONS */
 import startBackgroundProcess from "./actions/startBackgroundProcess";
-import { getState, setState } from "./actions/stateManagement";
+import { getState } from "./actions/stateManagement";
 import logNetworkRequest from "./actions/logNetworkRequest";
 import logNetworkRequestV2 from "./actions/logNetworkRequestV2";
 import getCurrentNetworkLogs from "./actions/getCurrentNetworkLogs";
@@ -109,7 +109,7 @@ export const registerMainProcessEvents = () => {
   ipcMain.handle("start-background-process", startBackgroundProcess);
   /** Main Process State Management */
   ipcMain.handle("get-state", getState);
-  ipcMain.handle("set-state", setState);
+  // No "set-state" handler: renderers must not write main-process globals (RQ-3125).
   /** Network Logs */
   ipcMain.handle("get-current-network-logs", getCurrentNetworkLogs);
   /** Storage Service */
