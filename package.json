@@ -366,6 +366,8 @@
     },
     "httpsnippet": {
       "form-data": "4.0.6"
-    }
+    },
+    "websocket-driver": "0.8.2",
+    "cross-spawn": "7.1.2"
   }
 }
