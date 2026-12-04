@@ -6,6 +6,32 @@ import { ipcRenderer } from "electron";
 const activeSockets = new Map<string, webSocket>();
 let helperSocketServer: webSocket.Server;
 
+// Only the Requestly browser extension on this machine may use this socket (RQ-3128, RQ-3132).
+// The extension connects to 127.0.0.1, so the server listens there and nowhere else.
+const HELPER_SOCKET_HOST = "127.0.0.1";
+
+// The browser sets the Origin of a page's WebSocket, so a web page cannot claim an extension's.
+// Chrome, Edge, Brave, Opera and Arc extensions use chrome-extension://, Firefox uses moz-extension://.
+// The extension ID is not checked: Firefox gives each install a random one.
+const ALLOWED_CLIENT_ORIGIN_PROTOCOLS = new Set(["chrome-extension:", "moz-extension:"]);
+
+export const isAllowedClientOrigin = (origin: string | undefined): boolean => {
+  if (!origin) return false;
+  try {
+    const { protocol, host } = new URL(origin);
+    return ALLOWED_CLIENT_ORIGIN_PROTOCOLS.has(protocol) && host !== "";
+  } catch {
+    // Not a URL (for example "null"): not an extension.
+    return false;
+  }
+};
+
+const verifyClient: webSocket.VerifyClientCallbackSync = ({ origin }) => {
+  if (isAllowedClientOrigin(origin)) return true;
+  console.log(`Helper socket refused a client with origin ${JSON.stringify(origin ?? null).slice(0, 120)}`);
+  return false;
+};
+
 export const sendMessageToExtension = (
   clientId: string,
   message: object
@@ -108,7 +134,8 @@ export const startHelperSocketServer = (port: number): webSocket.Server => {
   if(helperSocketServer) {
     stopHelperSocketServer();
   }
-  helperSocketServer = new webSocket.Server({ port });
+  // A refused client gets HTTP 401 and never reaches the "connection" handler below.
+  helperSocketServer = new webSocket.Server({ host: HELPER_SOCKET_HOST, port, verifyClient });
 
   helperSocketServer.on("connection", (socket: webSocket, req) => {
     const clientId = `${req.socket.remoteAddress}:${req.socket.remotePort}`;
