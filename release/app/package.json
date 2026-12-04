@@ -33,5 +33,8 @@
   "resolutions": {
     "bufferutil": "4.0.3",
     "utf-8-validate": "5.0.6"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }
