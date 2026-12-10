@@ -29,7 +29,6 @@ export default class AccessedFilesProcessor extends BaseActionProcessor {
         AccessedFile
       >;
 
-      console.log("accessedFilesFromeStore", accessedFilesFromeStore )
       return Object.values(accessedFilesFromeStore).sort(
         (a, b) => b.lastAccessedTs - a.lastAccessedTs
       );
