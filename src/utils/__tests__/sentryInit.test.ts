@@ -11,6 +11,7 @@ const mockInit = jest.fn();
 
 jest.mock("@sentry/electron/main", () => ({
   init: (config: unknown) => mockInit(config),
+  childProcessIntegration: (o: unknown) => ({ name: "ChildProcess", o }),
 }));
 jest.mock("@sentry/electron/renderer", () => ({
   init: (config: unknown) => mockInit(config),
@@ -132,4 +133,17 @@ test("tells Sentry not to infer or store the IP address", () => {
   expect(out.sdk.settings.infer_ip).toBe("never");
   expect(out.user).not.toHaveProperty("ip_address");
   expect(out.user.id).toBe("u1");
+});
+
+test("keeps the SDK's own process-crash messages, but no other message", () => {
+  const c = loadConfig("browser");
+  expect(c.beforeSend({ message: "'GPU' process exited with 'crashed'", level: "fatal" }, {})).not.toBeNull();
+  expect(c.beforeSend({ message: "'renderer' process exited with 'oom'" }, {})).not.toBeNull();
+  expect(c.beforeSend({ message: "user a@b.co did 'x' process exited with 'y' later" }, {})).toBeNull();
+});
+
+test("main reports crashed and out-of-memory processes as messages, since minidumps are off", () => {
+  const out = loadConfig("browser").integrations([{ name: "ChildProcess" }, { name: "SentryMinidump" }]) as any[];
+  expect(out.map((i) => i.name)).toEqual(["ChildProcess"]);
+  expect(out[0].o.events).toEqual(expect.arrayContaining(["crashed", "oom", "abnormal-exit"]));
 });

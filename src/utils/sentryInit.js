@@ -5,7 +5,7 @@ const os = require("os");
 const isMain = process.type === "browser";
 const processType = isMain ? "main" : "background-process";
 
-const { init } = isMain
+const sentry = isMain
   ? require("@sentry/electron/main")
   : require("@sentry/electron/renderer");
 
@@ -36,9 +36,12 @@ function stripHomeDir(event) {
 
 // RQ-6209: only real crashes leave the machine. captureException calls (here
 // and in @requestly/requestly-proxy, which shares this init) are marked
-// handled; uncaught errors and rejections are not.
+// handled; uncaught errors and rejections are not. The SDK reports a crashed
+// child or renderer process as a fixed message with no exception.
+const PROCESS_GONE = /^'[\w -]+' process exited with '[\w-]+'$/;
 const isCrash = (event) =>
-  (event.exception?.values || []).some((v) => v.mechanism?.handled === false);
+  (event.exception?.values || []).some((v) => v.mechanism?.handled === false) ||
+  (!event.exception && PROCESS_GONE.test(event.message || ""));
 
 try {
   const sentryConfig = {
@@ -56,8 +59,24 @@ try {
     maxBreadcrumbs: 0,
     // RQ-6209: a minidump is raw process memory (intercepted bodies, cookies,
     // tokens) and cannot be redacted.
+    // Without minidumps, report crashed and out-of-memory processes as plain
+    // messages (the SDK default reports only the other exit reasons).
     integrations: (integrations) =>
-      integrations.filter((i) => i.name !== "SentryMinidump"),
+      integrations
+        .filter((i) => i.name !== "SentryMinidump")
+        .map((i) =>
+          isMain && i.name === "ChildProcess"
+            ? sentry.childProcessIntegration({
+                events: [
+                  "abnormal-exit",
+                  "launch-failed",
+                  "integrity-failure",
+                  "crashed",
+                  "oom",
+                ],
+              })
+            : i
+        ),
     beforeSend(event, _hint) {
       if (!isCrash(event)) return null;
 
@@ -101,7 +120,7 @@ try {
 
   // RQ-6209: developer machines must not report.
   if (process.env.NODE_ENV !== "development") {
-    init(sentryConfig);
+    sentry.init(sentryConfig);
   }
 } catch (error) {
   logger.error("[Sentry] Failed to initialize:", error);
