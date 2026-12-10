@@ -125,3 +125,11 @@ test("development skips init", () => {
     process.env.NODE_ENV = env;
   }
 });
+
+test("tells Sentry not to infer or store the IP address", () => {
+  const event = { ...crash("boom", false), user: { ip_address: "{{auto}}", id: "u1" } };
+  const out = loadConfig("renderer").beforeSend(event, {});
+  expect(out.sdk.settings.infer_ip).toBe("never");
+  expect(out.user).not.toHaveProperty("ip_address");
+  expect(out.user.id).toBe("u1");
+});

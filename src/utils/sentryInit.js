@@ -89,6 +89,12 @@ try {
       } catch (e) {
         // Ignore if app is not available
       }
+      // RQ-6209: without this, Sentry stores the IP address and its city.
+      event.sdk = {
+        ...event.sdk,
+        settings: { ...event.sdk?.settings, infer_ip: "never" },
+      };
+      if (event.user) delete event.user.ip_address;
       return stripHomeDir(event);
     },
   };
