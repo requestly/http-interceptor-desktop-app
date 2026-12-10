@@ -1,11 +1,44 @@
 import logger from "./logger";
 
+const os = require("os");
+
 const isMain = process.type === "browser";
 const processType = isMain ? "main" : "background-process";
 
 const { init } = isMain
   ? require("@sentry/electron/main")
   : require("@sentry/electron/renderer");
+
+// RQ-6209: the home directory holds the OS username, often the person's real
+// name. Match the native, forward-slash and file-URL forms (Windows differs).
+const HOME_PATTERNS = (() => {
+  const home = os.homedir();
+  if (!home || home.length < 3) return [];
+  const slashed = home.replace(/\\/g, "/");
+  return [...new Set([home, slashed, encodeURI(slashed)])].map(
+    (form) =>
+      new RegExp(
+        JSON.stringify(form)
+          .slice(1, -1)
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "gi"
+      )
+  );
+})();
+
+function stripHomeDir(event) {
+  const json = HOME_PATTERNS.reduce(
+    (text, pattern) => text.replace(pattern, "~"),
+    JSON.stringify(event)
+  );
+  return JSON.parse(json);
+}
+
+// RQ-6209: only real crashes leave the machine. captureException calls (here
+// and in @requestly/requestly-proxy, which shares this init) are marked
+// handled; uncaught errors and rejections are not.
+const isCrash = (event) =>
+  (event.exception?.values || []).some((v) => v.mechanism?.handled === false);
 
 try {
   const sentryConfig = {
@@ -19,18 +52,15 @@ try {
         node_version: process.versions.node,
       },
     },
-    // Enable debug mode in development
-    debug: process.env.NODE_ENV === "development",
-    // Sample rate for performance monitoring
-    tracesSampleRate: 1.0,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
-
-    // Capture unhandled promise rejections
-    integrations: (integrations) => {
-      return integrations;
-    },
+    // RQ-6209: breadcrumbs carry console output, request URLs and clicks.
+    maxBreadcrumbs: 0,
+    // RQ-6209: a minidump is raw process memory (intercepted bodies, cookies,
+    // tokens) and cannot be redacted.
+    integrations: (integrations) =>
+      integrations.filter((i) => i.name !== "SentryMinidump"),
     beforeSend(event, _hint) {
+      if (!isCrash(event)) return null;
+
       // Add process context to all events
       if (event.tags) {
         event.tags.process_type = processType;
@@ -59,11 +89,14 @@ try {
       } catch (e) {
         // Ignore if app is not available
       }
-      return event;
+      return stripHomeDir(event);
     },
   };
 
-  init(sentryConfig);
+  // RQ-6209: developer machines must not report.
+  if (process.env.NODE_ENV !== "development") {
+    init(sentryConfig);
+  }
 } catch (error) {
   logger.error("[Sentry] Failed to initialize:", error);
 }
