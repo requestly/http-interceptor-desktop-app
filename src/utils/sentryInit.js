@@ -89,7 +89,7 @@ try {
       } catch (e) {
         // Ignore if app is not available
       }
-      // RQ-6209: without this, Sentry stores the IP address and its city.
+      // RQ-6209: without this, Sentry infers and stores the IP address.
       event.sdk = {
         ...event.sdk,
         settings: { ...event.sdk?.settings, infer_ip: "never" },
