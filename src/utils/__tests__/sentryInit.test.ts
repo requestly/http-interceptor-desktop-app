@@ -135,6 +135,10 @@ test("tells Sentry not to infer or store the IP address", () => {
   expect(out.user.id).toBe("u1");
 });
 
+test("sends an empty location so Sentry does not look up the city", () => {
+  expect(loadConfig("main").beforeSend(crash("boom", false), {}).user.geo).toEqual({});
+});
+
 test("keeps the SDK's own process-crash messages, but no other message", () => {
   const c = loadConfig("browser");
   expect(c.beforeSend({ message: "'GPU' process exited with 'crashed'", level: "fatal" }, {})).not.toBeNull();

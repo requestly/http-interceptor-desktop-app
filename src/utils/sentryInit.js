@@ -114,6 +114,8 @@ try {
         settings: { ...event.sdk?.settings, infer_ip: "never" },
       };
       if (event.user) delete event.user.ip_address;
+      // Sentry looks up the city from the connection IP unless the event already has a location.
+      event.user = { ...event.user, geo: {} };
       return stripHomeDir(event);
     },
   };
