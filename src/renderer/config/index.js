@@ -57,10 +57,6 @@ const userPreferences = {
     key: "visitor_id",
     defaultValue: "",
   },
-  ERROR_TRACKING_ENABLED: {
-    key: "error_tracking_enabled",
-    defaultValue: true,
-  },
 };
 
 module.exports.userPreferences = userPreferences;
