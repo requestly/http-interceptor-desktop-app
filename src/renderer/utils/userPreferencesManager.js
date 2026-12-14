@@ -33,18 +33,6 @@ class PreferenceManager {
           userPreferences.DEFAULT_PROXY_PORT.defaultValue,
       },
     },
-    sentry: {
-      type: "object",
-      properties: {
-        [userPreferences.ERROR_TRACKING_ENABLED.key]: {
-          type: "boolean",
-        },
-      },
-      default: {
-        [userPreferences.ERROR_TRACKING_ENABLED.key]:
-          userPreferences.ERROR_TRACKING_ENABLED.defaultValue,
-      },
-    },
   };
 
   constructor() {
