@@ -26,7 +26,8 @@ on:
         options:
           - ubuntu-latest
           - windows-2022
-          - macos-latest
+          # macos-latest is now macOS 26, where electron-builder cannot unlock its temporary keychain.
+          - macos-15
         default: windows-2022
 
 jobs:
