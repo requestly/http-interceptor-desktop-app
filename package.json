@@ -317,7 +317,7 @@
     "rimraf": "^3.0.2",
     "rmfr": "^2.0.0",
     "semaphore": "^1.1.0",
-    "semver": "^7.7.2",
+    "semver": "^7.8.6",
     "stream-browserify": "^3.0.0",
     "stream-http": "^3.2.0",
     "tmp": "^0.2.1",
